@@ -1,0 +1,17 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+README.md
+.env
+.nyc_output
+coverage
+.nyc_output
+.coverage
+*.log
+public/*.png
+public/*.jpg
+public/*.mp3
+public/*.mp4
+bot_sessions/*
+!bot_sessions/.gitkeep

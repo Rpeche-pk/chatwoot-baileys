@@ -14,9 +14,9 @@ const chalk = require('chalk');
 const HandlerMessage = require('./src/chatwoot/handler.chatwoot');
 const getDevice = require('./src/util/device.utils');
 const {black} = require('./src/util/blacklist.class');
-//const QRPortalWeb = require("@bot-whatsapp/portal");
+const QRPortalWeb = require("@bot-whatsapp/portal");
 
-const PORT = process.env.PORT_BOT ?? 3001
+const PORT = process.env.PORT_BOT ?? 3002
 
 const flowWelcome = addKeyword("#empezar").addAction(async (ctx,{flowDynamic,state}) => {
     const flag = 'first_message'
@@ -64,7 +64,7 @@ const queue = new Queue({
 const main = async () => {
     const adapterDB = new JsonFileAdapter()
     const adapterFlow = createFlow([flowPrincipal,flowWelcome])
-    const adapterProvider = createProvider(BaileysProvider,{ usePairingCode: process.env.USE_PAIRING_CODE, phoneNumber: process.env.PHONE_NUMBER})
+    const adapterProvider = createProvider(BaileysProvider,{ usePairingCode: process.env.USE_PAIRING_CODE === 'true', phoneNumber: process.env.PHONE_NUMBER})
 
     const config ={
         extensions: {
@@ -81,6 +81,15 @@ const main = async () => {
     },config)
 
     serverHttp.initialization(bot)
+    
+    // Inicializar portal QR após o bot estar pronto
+    try {
+        console.log('Iniciando QRPortalWeb na porta 4002...');
+        QRPortalWeb(4002);
+        console.log('QRPortalWeb iniciado com sucesso na porta 4002');
+    } catch (error) {
+        console.error('Erro ao inicializar QRPortalWeb:', error);
+    }
 
      // 2° opcion !payload?.message.extendedTextMessage.text
      // ESTO ESCUCHA LOS EVENTOS DE MENSAJES ENTRANTES (CUANDO EL CLIENTE ENVIA UN MENSAJE ---> )

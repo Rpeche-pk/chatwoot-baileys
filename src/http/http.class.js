@@ -28,9 +28,193 @@ class ServerHttp {
      */
     qrCtrl = (_, res) => {
         const pathQrImage = join(process.cwd(), `bot.qr.png`);
-        const fileStream = createReadStream(pathQrImage);
-        res.writeHead(200, { "Content-Type": "image/png" });
-        fileStream.pipe(res);
+        
+        try {
+            const fileStream = createReadStream(pathQrImage);
+            res.writeHead(200, { "Content-Type": "image/png" });
+            fileStream.pipe(res);
+            
+            fileStream.on('error', (error) => {
+                console.error('QR file error:', error.message);
+                res.writeHead(404, { "Content-Type": "text/plain" });
+                res.end('QR Code not available yet. Please wait...');
+            });
+        } catch (error) {
+            console.error('QR controller error:', error.message);
+            res.writeHead(404, { "Content-Type": "text/plain" });
+            res.end('QR Code not available yet. Please wait...');
+        }
+    }
+
+    /**
+     * Portal dinâmico para QR Code com atualização automática
+     * @param {*} req 
+     * @param {*} res 
+     */
+    qrPortalCtrl = (req, res) => {
+        const htmlContent = `
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Bot - QR Code</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+        }
+        .container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+            max-width: 400px;
+            width: 90%;
+        }
+        .qr-container {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        #qr-image {
+            width: 100%;
+            height: auto;
+            max-width: 300px;
+            border-radius: 10px;
+        }
+        .status {
+            font-size: 18px;
+            margin: 15px 0;
+            font-weight: 600;
+        }
+        .instructions {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 20px;
+            line-height: 1.5;
+        }
+        .loading {
+            color: #ffd700;
+        }
+        .success {
+            color: #00ff88;
+        }
+        .error {
+            color: #ff6b6b;
+        }
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        .timer {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 WhatsApp Bot</h1>
+        <div class="status loading pulse" id="status">
+            🔄 Carregando QR Code...
+        </div>
+        
+        <div class="qr-container">
+            <img id="qr-image" src="/scan-qr?t=${Date.now()}" alt="QR Code" onerror="handleImageError()">
+        </div>
+        
+        <div class="instructions">
+            <strong>📋 Como usar:</strong><br>
+            1. Abra o WhatsApp no seu celular<br>
+            2. Toque em "Dispositivos conectados"<br>
+            3. Toque em "Conectar um dispositivo"<br>
+            4. Escaneie este QR Code<br>
+        </div>
+        
+        <div class="timer" id="timer">
+            ⏱️ Próxima atualização em 60s
+        </div>
+    </div>
+
+    <script>
+        let countdown = 60;
+        let countdownInterval;
+        let refreshInterval;
+        
+        function updateQRCode() {
+            const img = document.getElementById('qr-image');
+            const status = document.getElementById('status');
+            
+            status.textContent = '🔄 Atualizando QR Code...';
+            status.className = 'status loading pulse';
+            
+            // Add timestamp to prevent caching
+            img.src = '/scan-qr?t=' + Date.now();
+        }
+        
+        function handleImageError() {
+            const status = document.getElementById('status');
+            status.textContent = '⚠️ Erro ao carregar QR Code';
+            status.className = 'status error';
+        }
+        
+        function handleImageLoad() {
+            const status = document.getElementById('status');
+            status.textContent = '✅ QR Code atualizado - Escaneie agora!';
+            status.className = 'status success';
+        }
+        
+        function startCountdown() {
+            const timer = document.getElementById('timer');
+            countdown = 60;
+            
+            countdownInterval = setInterval(() => {
+                countdown--;
+                timer.textContent = \`⏱️ Próxima atualização em \${countdown}s\`;
+                
+                if (countdown <= 0) {
+                    clearInterval(countdownInterval);
+                    updateQRCode();
+                    setTimeout(startCountdown, 2000); // Start new countdown after image loads
+                }
+            }, 1000);
+        }
+        
+        // Set up image event listeners
+        document.getElementById('qr-image').onload = handleImageLoad;
+        document.getElementById('qr-image').onerror = handleImageError;
+        
+        // Start the auto-refresh cycle
+        startCountdown();
+        
+        // Also refresh every 60 seconds as backup
+        refreshInterval = setInterval(updateQRCode, 60000);
+        
+        // Initial load success
+        document.getElementById('qr-image').onload();
+    </script>
+</body>
+</html>`;
+        
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(htmlContent);
     }
 
     authenticate(req, res, next) {
@@ -182,7 +366,12 @@ class ServerHttp {
         })
 
         this.app.post(`/chatwoot`, this.chatwootCtrl)
-        //this.app.get('/scan-qr',this.qrCtrl)
+        this.app.get(`/chatwoot`, (req, res) => {
+            console.log('GET request to /chatwoot - webhook verification')
+            res.send('Webhook endpoint is active')
+        })
+        this.app.get('/scan-qr',this.qrCtrl)
+        this.app.get('/qr-portal', this.qrPortalCtrl)
         this.app.post('/remove',this.authenticate,this.removeBlackList)
         this.app.post('/add',this.authenticate,this.addBlackList)
 

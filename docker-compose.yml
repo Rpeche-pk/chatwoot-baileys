@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  whatsapp-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agendafy-whatsapp-bot
+    restart: unless-stopped
+    ports:
+      - "3002:3002"
+      - "4002:4002"  # Portal QR
+    environment:
+      - CHATWOOT_ACCOUNT_ID=${CHATWOOT_ACCOUNT_ID:-1}
+      - CHATWOOT_TOKEN=${CHATWOOT_TOKEN}
+      - CHATWOOT_ENDPOINT=${CHATWOOT_ENDPOINT:-http://host.docker.internal:3000}
+      - PORT_BOT=${PORT_BOT:-3002}
+      - PHONE_NUMBER=${PHONE_NUMBER}
+      - USE_PAIRING_CODE=${USE_PAIRING_CODE:-false}
+      - TOKEN=${TOKEN}
+    volumes:
+      - ./public:/app/public
+      - ./bot_sessions:/app/bot_sessions
+      - ./database.json:/app/database.json
+      - ./blacklist.json:/app/blacklist.json
+    networks:
+      - chatwoot-network
+
+networks:
+  chatwoot-network:
+    external: true
+    name: agendafy-chatwoot_default
