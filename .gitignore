@@ -1,6 +1,7 @@
 *_sessions
 .vscode
 .env
+.env.docker
 *.log
 *.png
 node_modules
